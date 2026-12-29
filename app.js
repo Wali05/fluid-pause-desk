@@ -49,7 +49,7 @@ function reset() {
   forks = [];
   $("events").replaceChildren();
   startSample();
-  log("MCP default deletes state after 900s idle.", "paused");
+  log("MCP default deletes state at timeout.", "paused");
   render();
 }
 
@@ -58,7 +58,7 @@ function setPolicy(next) {
   if (sandbox.state === "terminated") startSample();
   const source = launcher.toUpperCase();
   const label = policy === defaults[launcher] ? "default" : "override";
-  log(`${source} ${label} · ${policy} after 900s idle.`, policy === "pause" ? "saved" : "paused");
+  log(`${source} ${label} · ${policy} after lifetime timeout.`, policy === "pause" ? "saved" : "paused");
   render();
 }
 
@@ -69,14 +69,14 @@ function pause(idle) {
     sandbox.processes = null;
     sandbox.snapshots = [];
     sandbox.active = null;
-    log("900s idle · Sandbox terminated. State and snapshots deleted.", "terminated");
+    log("lifetime timeout · Sandbox terminated. State and snapshots deleted.", "terminated");
   } else {
     sandbox.state = "paused";
     sandbox.minutes = 0;
     sandbox.endedOnPause = sandbox.processes.unified;
     sandbox.processes.unified = false;
     sandbox.processes.connected = false;
-    log(`${idle ? "900s idle" : "Manual pause"} · Saved files, processes and standard CUDA memory.`, "saved");
+    log(`${idle ? "lifetime timeout" : "Manual pause"} · Saved files, processes and standard CUDA memory.`, "saved");
     if (sandbox.endedOnPause) log("Fluid ended um_preview.py on pause (CUDA unified memory).", "terminated");
   }
   render();
@@ -135,8 +135,8 @@ function renderConfig() {
     : `<b>fluid sandbox create</b> --gpu <em>${gpu}</em> --on-timeout <em class="${color}">${policy}</em>`;
   $("policy-note").classList.toggle("safe", safe);
   $("policy-note").innerHTML = safe
-    ? icon("check") + "Pauses after 900s idle"
-    : icon("warn") + "Deletes state after 900s idle";
+    ? icon("check") + "Pauses after lifetime timeout"
+    : icon("warn") + "Deletes state at timeout";
   $("hash").textContent = sandbox.active || "—";
   $("status").className = "pill " + sandbox.state;
   $("status").textContent = sandbox.state === "running" ? "Running" : "Terminated";
@@ -181,7 +181,7 @@ function renderMachine() {
   report.classList.toggle("error", stopped);
   report.hidden = false;
   if (stopped) {
-    report.innerHTML = `<div><strong>Terminated after 900s idle</strong>
+    report.innerHTML = `<div><strong>Terminated after lifetime timeout</strong>
       <p>State and snapshots were deleted. Set <code>on_timeout</code> to <code>pause</code> and replay the timeout on a fresh sandbox.</p></div>
       <button id="retry" class="primary">Set to pause &amp; retry</button>`;
   } else if (paused) {
